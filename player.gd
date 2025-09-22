@@ -7,18 +7,22 @@ extends CharacterBody3D
 
 const SPEED = 5.0
 const JUMP_VELOCITY = 8.0
-const MOUSE_SENSITIVITY = 0.5
+var MOUSE_SENSITIVITY = 0.5
 
 # Get the gravity from the project settings to be synced with RigidBody nodes
 var gravity = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 var can_shoot = true
 var dead = false
+var paused = false
 var camera_pitch = 0.0
 
 func _ready():
 	print("Player _ready() called - Using Pixel Gun System")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	
+	# Load settings
+	load_settings()
 	
 	# Setup resolution-aware gun scaling
 	setup_gun_scaling()
@@ -32,10 +36,12 @@ func _ready():
 		gun_sprite.play("default")
 		gun_sprite.animation_finished.connect(on_gun_animation_finished)
 	
+	# Connect pause menu buttons
+	setup_pause_menu()
+	
 	# Connect to viewport size changes for dynamic scaling
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
-	
-	$CanvasLayer/DeathScreen/Button.button_up.connect(restart)
+
 func _input(event):
 	if dead:
 		return
@@ -49,6 +55,14 @@ func _input(event):
 		camera.rotation_degrees.x = camera_pitch
 
 func _process(_delta):
+	# Handle pause (always check, even when paused)
+	if Input.is_action_just_pressed("ui_cancel"):  # ESC key
+		toggle_pause()
+		return  # Don't process other inputs after toggling pause
+	
+	if paused:
+		return
+		
 	if Input.is_action_just_pressed("exit"):
 		get_tree().quit()
 	if Input.is_action_just_pressed("restart"):
@@ -62,7 +76,7 @@ func _process(_delta):
 		jump()
 
 func _physics_process(delta):
-	if dead:
+	if dead or paused:
 		return
 	
 	# Add gravity
@@ -245,3 +259,106 @@ func setup_gun_scaling():
 func _on_viewport_size_changed():
 	"""Called when viewport size changes to update gun scaling"""
 	setup_gun_scaling()
+
+func setup_pause_menu():
+	"""Connect pause menu and death screen button signals"""
+	# Use call_deferred to ensure nodes are ready
+	call_deferred("_connect_ui_signals")
+
+func _connect_ui_signals():
+	"""Connect UI signals after scene is fully loaded"""
+	print("Connecting UI signals...")
+	
+	# Pause menu buttons
+	var pause_menu = get_node_or_null("CanvasLayer/PauseMenu")
+	print("Pause menu found: ", pause_menu != null)
+	
+	if pause_menu:
+		var resume_btn = get_node_or_null("CanvasLayer/PauseMenu/PausePanel/PauseContent/ResumeButton")
+		var main_menu_btn = get_node_or_null("CanvasLayer/PauseMenu/PausePanel/PauseContent/MainMenuButton")
+		var quit_btn = get_node_or_null("CanvasLayer/PauseMenu/PausePanel/PauseContent/QuitButton")
+		
+		print("Resume button found: ", resume_btn != null)
+		print("Main menu button found: ", main_menu_btn != null)
+		print("Quit button found: ", quit_btn != null)
+		
+		if resume_btn and resume_btn.has_signal("pressed"):
+			resume_btn.pressed.connect(_on_resume_pressed)
+			print("Connected resume button")
+		if main_menu_btn and main_menu_btn.has_signal("pressed"):
+			main_menu_btn.pressed.connect(_on_main_menu_pressed)
+			print("Connected pause main menu button")
+		if quit_btn and quit_btn.has_signal("pressed"):
+			quit_btn.pressed.connect(_on_quit_pressed)
+			print("Connected quit button")
+	
+	# Death screen buttons
+	var death_screen = get_node_or_null("CanvasLayer/DeathScreen")
+	print("Death screen found: ", death_screen != null)
+	
+	if death_screen:
+		var restart_btn = get_node_or_null("CanvasLayer/DeathScreen/DeathPanel/DeathContent/DeathButtons/RestartButton")
+		var death_main_menu_btn = get_node_or_null("CanvasLayer/DeathScreen/DeathPanel/DeathContent/DeathButtons/MainMenuButton")
+		
+		print("Restart button found: ", restart_btn != null)
+		print("Death main menu button found: ", death_main_menu_btn != null)
+		
+		if restart_btn and restart_btn.has_signal("pressed"):
+			restart_btn.pressed.connect(_on_restart_pressed)
+			print("Connected restart button")
+		if death_main_menu_btn and death_main_menu_btn.has_signal("pressed"):
+			death_main_menu_btn.pressed.connect(_on_death_main_menu_pressed)
+			print("Connected death main menu button")
+	
+	print("UI signal connection complete")
+
+func toggle_pause():
+	"""Toggle pause state"""
+	paused = !paused
+	var pause_menu = get_node_or_null("CanvasLayer/PauseMenu")
+	
+	if pause_menu:
+		if paused:
+			print("Game paused")
+			pause_menu.visible = true
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			get_tree().paused = true
+		else:
+			print("Game resumed")
+			pause_menu.visible = false
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			get_tree().paused = false
+	else:
+		print("Pause menu not found!")
+
+func _on_resume_pressed():
+	"""Resume game from pause menu"""
+	toggle_pause()
+
+func _on_main_menu_pressed():
+	"""Return to main menu"""
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://main_menu.tscn")
+
+func _on_quit_pressed():
+	"""Quit the game"""
+	get_tree().quit()
+
+func _on_restart_pressed():
+	"""Restart the game from death screen"""
+	restart()
+
+func _on_death_main_menu_pressed():
+	"""Return to main menu from death screen"""
+	get_tree().change_scene_to_file("res://main_menu.tscn")
+
+func load_settings():
+	"""Load settings from config file"""
+	var config = ConfigFile.new()
+	var err = config.load("user://settings.cfg")
+	
+	if err == OK:
+		MOUSE_SENSITIVITY = config.get_value("settings", "mouse_sensitivity", 0.5)
+		print("Loaded mouse sensitivity: ", MOUSE_SENSITIVITY)
+	else:
+		print("No settings file found, using default sensitivity: ", MOUSE_SENSITIVITY)

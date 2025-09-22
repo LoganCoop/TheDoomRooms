@@ -40,6 +40,7 @@ animations = [{
 }]
 
 [node name="Player" type="CharacterBody3D"]
+process_mode = 3
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1_PlayerScript")
@@ -110,37 +111,119 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.8)
+color = Color(0.5, 0, 0, 0.8)
 
-[node name="Label" type="Label" parent="CanvasLayer/DeathScreen"]
+[node name="DeathPanel" type="Panel" parent="CanvasLayer/DeathScreen"]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -11.5
-offset_right = 20.0
-offset_bottom = 11.5
+offset_left = -100.0
+offset_top = -60.0
+offset_right = 100.0
+offset_bottom = 60.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "You Died!"
 
-[node name="Button" type="Button" parent="CanvasLayer/DeathScreen"]
+[node name="DeathContent" type="VBoxContainer" parent="CanvasLayer/DeathScreen/DeathPanel"]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = 20.0
-offset_right = 20.0
-offset_bottom = 51.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 15
+alignment = 1
+
+[node name="DeathTitle" type="Label" parent="CanvasLayer/DeathScreen/DeathPanel/DeathContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "YOU DIED!"
+horizontal_alignment = 1
+
+[node name="DeathButtons" type="HBoxContainer" parent="CanvasLayer/DeathScreen/DeathPanel/DeathContent"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="RestartButton" type="Button" parent="CanvasLayer/DeathScreen/DeathPanel/DeathContent/DeathButtons"]
+layout_mode = 2
 text = "Restart"
+
+[node name="MainMenuButton" type="Button" parent="CanvasLayer/DeathScreen/DeathPanel/DeathContent/DeathButtons"]
+layout_mode = 2
+text = "Main Menu"
 
 [node name="ShootSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("6_ShootSound")
+
+[node name="PauseMenu" type="Control" parent="CanvasLayer"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseBackground" type="ColorRect" parent="CanvasLayer/PauseMenu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="PausePanel" type="Panel" parent="CanvasLayer/PauseMenu"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -80.0
+offset_top = -60.0
+offset_right = 80.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseContent" type="VBoxContainer" parent="CanvasLayer/PauseMenu/PausePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="PauseTitle" type="Label" parent="CanvasLayer/PauseMenu/PausePanel/PauseContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="CanvasLayer/PauseMenu/PausePanel/PauseContent"]
+layout_mode = 2
+text = "Resume"
+
+[node name="MainMenuButton" type="Button" parent="CanvasLayer/PauseMenu/PausePanel/PauseContent"]
+layout_mode = 2
+text = "Main Menu"
+
+[node name="QuitButton" type="Button" parent="CanvasLayer/PauseMenu/PausePanel/PauseContent"]
+layout_mode = 2
+text = "Quit Game"
