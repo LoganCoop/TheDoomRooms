@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3 uid="uid://cco0cbpel1g67"]
+
+[ext_resource type="PackedScene" uid="uid://b1237e1q1m123" path="res://tile_set.glb" id="1_6ksk5"]
+
+[node name="tile_set" instance=ExtResource("1_6ksk5")]

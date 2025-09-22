@@ -1,0 +1,43 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+
+# Godot-specific ignores
+export.cfg
+export_presets.cfg
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# System/Editor-specific ignores
+.tmp/
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+
+# Build outputs
+builds/
+*.exe
+*.pck
+*.app
+*.dmg
+*.zip
+
+# IDE-specific ignores
+.vscode/
+.idea/
+*.sublime-*
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Android
+/android/
