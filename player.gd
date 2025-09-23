@@ -362,3 +362,26 @@ func load_settings():
 		print("Loaded mouse sensitivity: ", MOUSE_SENSITIVITY)
 	else:
 		print("No settings file found, using default sensitivity: ", MOUSE_SENSITIVITY)
+
+# Story system methods
+func enable_finger_gun():
+	"""Enable the finger gun after the story transformation"""
+	print("Finger gun enabled! You can now shoot.")
+	can_shoot = true
+	if gun_sprite:
+		gun_sprite.visible = true
+
+func shake_camera(intensity: float):
+	"""Shake the camera for dramatic effect"""
+	if camera:
+		var shake_amount = intensity * 10.0
+		var original_pos = camera.position
+		camera.position = original_pos + Vector3(
+			randf_range(-shake_amount, shake_amount),
+			randf_range(-shake_amount, shake_amount),
+			randf_range(-shake_amount, shake_amount)
+		) * 0.1
+		
+		# Return to normal position after a brief moment
+		var tween = create_tween()
+		tween.tween_property(camera, "position", original_pos, 0.1)

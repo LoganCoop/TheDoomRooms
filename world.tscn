@@ -26,6 +26,7 @@ script = ExtResource("1_world")
 environment = SubResource("Environment_world")
 
 [node name="Player" parent="." groups=["Player"] instance=ExtResource("2_player")]
+process_mode = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="SpotLight3D" type="SpotLight3D" parent="Player"]
