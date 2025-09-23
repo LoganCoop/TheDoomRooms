@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://pistol_fire2.png" id="4_Fire2Texture"] 
 [ext_resource type="Texture2D" path="res://pistol_fire3.png" id="5_Fire3Texture"]
 [ext_resource type="AudioStream" uid="uid://cg72d4k8h5nbf" path="res://revolver_shot1.wav" id="6_ShootSound"]
+[ext_resource type="PackedScene" path="res://doom_hud.tscn" id="7_doom_hud"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.5
@@ -59,6 +60,8 @@ target_position = Vector3(0, 0, -100)
 collision_mask = 5
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="DoomHUD" parent="CanvasLayer" instance=ExtResource("7_doom_hud")]
 
 [node name="GunBase" type="Control" parent="CanvasLayer"]
 layout_mode = 3

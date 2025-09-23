@@ -69,19 +69,19 @@ func update_atmospheric_effects(delta):
 	title_glitch_timer += delta
 	static_timer += delta
 	
-	# More noticeable flickering fluorescent light effect
-	if flicker_timer > randf_range(0.5, 2.5):
+	# Reduced flickering fluorescent light effect
+	if flicker_timer > randf_range(1.5, 4.0):  # Longer intervals
 		flicker_timer = 0.0
-		var flicker_intensity = randf_range(0.05, 0.15)
+		var flicker_intensity = randf_range(0.02, 0.08)  # Reduced intensity
 		
 		if flicker_overlay != null:
 			flicker_overlay.color.a = flicker_intensity
 			print("Flicker! Intensity: ", flicker_intensity)
 		
-		# Occasional stronger flicker (dying fluorescent bulb)
-		if randf() < 0.2:
+		# Less frequent stronger flicker
+		if randf() < 0.08:  # 8% chance (reduced from 20%)
 			if flicker_overlay != null:
-				flicker_overlay.color.a = randf_range(0.2, 0.4)
+				flicker_overlay.color.a = randf_range(0.1, 0.2)  # Reduced from 0.2-0.4
 				print("Strong flicker!")
 	
 	# Static/noise effect

@@ -1,7 +1,9 @@
 extends Node3D
 
 @export var enemy_scene: PackedScene
+@export var health_potion_scene: PackedScene
 @export var spawn_count: int = 1
+@export var health_potion_count: int = 8
 @export var min_spawn_distance: float = 5.0
 @export var max_spawn_distance: float = 15.0
 @export var spawn_height: float = 0.0
@@ -26,8 +28,16 @@ func _ready():
 	if enemy_scene == null:
 		enemy_scene = preload("res://enemy.tscn")
 	
+	# Load the health potion scene
+	if health_potion_scene == null:
+		health_potion_scene = preload("res://health_potion.tscn")
+	
 	# Scan for floor tiles in the GridMap
 	scan_floor_tiles()
+	
+	# Defer health potion spawning to avoid busy parent node error
+	print("DEBUG: About to call spawn_health_potions deferred")
+	spawn_health_potions.call_deferred()
 	
 	# Connect to existing enemies' death signals
 	connect_to_existing_enemies()
@@ -237,3 +247,64 @@ func apply_spawn_effect(enemy: CharacterBody3D):
 # Public function to manually trigger enemy spawning (useful for testing)
 func force_spawn_enemy():
 	spawn_enemy()
+
+func spawn_health_potions():
+	"""Spawn health potions scattered around floor tiles"""
+	print("DEBUG: spawn_health_potions called")
+	print("DEBUG: health_potion_scene = ", health_potion_scene)
+	print("DEBUG: health_potion_count = ", health_potion_count)
+	print("DEBUG: floor_tile_positions.size() = ", floor_tile_positions.size())
+	
+	if not health_potion_scene:
+		print("ERROR: No health potion scene loaded")
+		return
+	
+	if floor_tile_positions.is_empty():
+		print("ERROR: No floor tiles found for health potion spawning")
+		return
+	
+	print("SUCCESS: Starting to spawn ", health_potion_count, " health potions...")
+	
+	var spawned_count = 0
+	var max_attempts = health_potion_count * 3  # Prevent infinite loops
+	var attempts = 0
+	
+	while spawned_count < health_potion_count and attempts < max_attempts:
+		attempts += 1
+		
+		# Pick a random floor tile position
+		var random_tile = floor_tile_positions[randi() % floor_tile_positions.size()]
+		var spawn_pos = random_tile + Vector3(0, 2.0, 0)  # Lowered slightly
+		
+		# Check if position is clear (not too close to other objects)
+		if is_position_clear_for_potion(spawn_pos):
+			# Spawn health potion
+			print("DEBUG: Instantiating health potion...")
+			var potion = health_potion_scene.instantiate()
+			print("DEBUG: Potion created: ", potion)
+			print("DEBUG: Adding to parent: ", get_parent().name)
+			get_parent().add_child(potion)
+			# Set position after adding to tree
+			potion.global_position = spawn_pos
+			print("DEBUG: Position set to: ", spawn_pos)
+			
+			spawned_count += 1
+			print("SUCCESS: Health potion #", spawned_count, " spawned at: ", spawn_pos)
+		else:
+			print("Position occupied, trying another tile...")
+	
+	print("Successfully spawned ", spawned_count, " health potions")
+
+func is_position_clear_for_potion(pos: Vector3) -> bool:
+	"""Check if a position is clear for health potion spawning"""
+	# Check if too close to player spawn
+	if player and pos.distance_to(player.global_position) < 3.0:
+		return false
+	
+	# Check if too close to enemies (basic check)
+	var enemies = get_tree().get_nodes_in_group("enemies")
+	for enemy in enemies:
+		if pos.distance_to(enemy.global_position) < 2.0:
+			return false
+	
+	return true

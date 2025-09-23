@@ -4,9 +4,10 @@ extends CharacterBody3D
 @onready var ray_cast_3d = $RayCast3D
 @onready var shoot_sound = $ShootSound
 @onready var camera = $Camera3D
+@onready var hud = get_node_or_null("CanvasLayer/DoomHUD")
 
 const SPEED = 5.0
-const JUMP_VELOCITY = 8.0
+const JUMP_VELOCITY = 5.0
 var MOUSE_SENSITIVITY = 0.5
 
 # Get the gravity from the project settings to be synced with RigidBody nodes
@@ -16,6 +17,20 @@ var can_shoot = true
 var dead = false
 var paused = false
 var camera_pitch = 0.0
+
+# Player stats (integrated with HUD)
+var max_health = 100
+var current_health = 100
+var max_sanity = 100
+var current_sanity = 100
+
+# Weapon system
+var current_weapon = "finger_gun"  # "finger_gun" or "middle_finger_gun"
+var has_middle_finger_gun = false
+var is_charging = false
+var charge_time = 0.0
+var max_charge_time = 2.0
+var charge_stage = 0  # 0=idle, 1=charging, 2=fire1, 3=fire2, 4=back_to_idle
 
 func _ready():
 	print("Player _ready() called - Using Pixel Gun System")
@@ -39,12 +54,23 @@ func _ready():
 	# Connect pause menu buttons
 	setup_pause_menu()
 	
+	# Initialize HUD system
+	setup_hud()
+	
 	# Connect to viewport size changes for dynamic scaling
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 
 func _input(event):
 	if dead:
 		return
+	
+	# Weapon switching with mouse scroll wheel
+	if event is InputEventMouseButton:
+		if event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				switch_weapon()
+				return
+	
 	if event is InputEventMouseMotion:
 		# Horizontal rotation (yaw) - rotate the player body
 		rotation_degrees.y -= event.relative.x * MOUSE_SENSITIVITY
@@ -69,8 +95,17 @@ func _process(_delta):
 		restart()
 	if dead:
 		return
-	if Input.is_action_just_pressed("shoot"):
-		shoot()
+	
+	# Handle shooting based on current weapon
+	if current_weapon == "finger_gun":
+		if Input.is_action_just_pressed("shoot"):
+			shoot()
+	else:  # middle_finger_gun
+		if Input.is_action_pressed("shoot"):
+			handle_middle_finger_gun_charge(_delta)
+		elif Input.is_action_just_released("shoot"):
+			fire_middle_finger_gun()
+	
 	# Jump with Spacebar (ui_accept is mapped to Space by default)
 	if Input.is_action_just_pressed("ui_accept"):
 		jump()
@@ -385,3 +420,246 @@ func shake_camera(intensity: float):
 		# Return to normal position after a brief moment
 		var tween = create_tween()
 		tween.tween_property(camera, "position", original_pos, 0.1)
+
+# HUD Integration System
+func setup_hud():
+	"""Initialize the HUD system"""
+	# Try to find HUD node safely
+	hud = get_node_or_null("CanvasLayer/DoomHUD")
+	
+	if hud:
+		print("HUD system initialized successfully")
+		# Sync player stats with HUD
+		hud.current_health = current_health
+		hud.current_sanity = current_sanity
+		hud.max_health = max_health
+		hud.max_sanity = max_sanity
+		hud.update_hud()
+	else:
+		print("Warning: HUD not found - continuing without HUD")
+		print("Available nodes in CanvasLayer:")
+		var canvas_layer = get_node_or_null("CanvasLayer")
+		if canvas_layer:
+			for child in canvas_layer.get_children():
+				print("  - ", child.name)
+
+func take_damage(amount: int):
+	"""Player takes damage"""
+	if dead:
+		print("DEBUG: Ignoring damage - player already dead")
+		return  # Don't take damage if already dead
+	
+	var old_health = current_health
+	current_health = max(0, current_health - amount)
+	
+	print("=== DAMAGE DEBUG ===")
+	print("Damage amount: ", amount)
+	print("Health before: ", old_health)
+	print("Health after: ", current_health)
+	print("Actual damage taken: ", old_health - current_health)
+	print("==================")
+	
+	if hud and hud.has_method("take_damage"):
+		hud.current_health = current_health
+		hud.take_damage(amount)
+	
+	# Check for death immediately
+	if current_health <= 0 and not dead:
+		print("Player health reached 0 - dying now!")
+		die()
+
+func lose_sanity(amount: int):
+	"""Player loses sanity"""
+	current_sanity = max(0, current_sanity - amount)
+	print("Player lost ", amount, " sanity. Sanity: ", current_sanity)
+	
+	if hud and hud.has_method("lose_sanity"):
+		hud.current_sanity = current_sanity
+		hud.lose_sanity(amount)
+	
+	# Sanity effects
+	if current_sanity <= 0:
+		go_insane()
+
+func heal(amount: int):
+	"""Player heals"""
+	current_health = min(max_health, current_health + amount)
+	print("Player healed ", amount, " health. Health: ", current_health)
+	
+	if hud and hud.has_method("heal"):
+		hud.current_health = current_health
+		hud.heal(amount)
+
+func restore_sanity(amount: int):
+	"""Player restores sanity"""
+	current_sanity = min(max_sanity, current_sanity + amount)
+	print("Player restored ", amount, " sanity. Sanity: ", current_sanity)
+	
+	if hud and hud.has_method("restore_sanity"):
+		hud.current_sanity = current_sanity
+		hud.restore_sanity(amount)
+
+func set_floor(floor_name: String):
+	"""Update current floor in HUD"""
+	print("Current floor: ", floor_name)
+	if hud and hud.has_method("set_floor"):
+		hud.set_floor(floor_name)
+
+func die():
+	"""Player death"""
+	print("Player died from health loss!")
+	kill()  # Use existing death screen logic
+
+func go_insane():
+	"""Player goes insane"""
+	print("Player went insane!")
+	# Add insanity effects here
+
+func give_middle_finger_gun():
+	"""Player acquires the middle finger gun weapon"""
+	has_middle_finger_gun = true
+	current_weapon = "middle_finger_gun"
+	print("MIDDLE FINGER GUN ACQUIRED! Use mouse scroll wheel to switch weapons.")
+	
+	# Create new animations for middle finger gun if they don't exist
+	if gun_sprite and gun_sprite.sprite_frames:
+		var frames = gun_sprite.sprite_frames
+		
+		# Create middle finger idle animation
+		if not frames.has_animation("middle_finger_idle"):
+			frames.add_animation("middle_finger_idle")
+			frames.set_animation_loop("middle_finger_idle", true)
+			frames.set_animation_speed("middle_finger_idle", 5.0)
+			frames.add_frame("middle_finger_idle", load("res://strongidle.png"))
+		
+		# Create middle finger charge animation
+		if not frames.has_animation("middle_finger_charge"):
+			frames.add_animation("middle_finger_charge")
+			frames.set_animation_loop("middle_finger_charge", true)
+			frames.set_animation_speed("middle_finger_charge", 5.0)
+			frames.add_frame("middle_finger_charge", load("res://strongcharge.png"))
+		
+		# Create middle finger fire animation
+		if not frames.has_animation("middle_finger_fire"):
+			frames.add_animation("middle_finger_fire")
+			frames.set_animation_loop("middle_finger_fire", false)
+			frames.set_animation_speed("middle_finger_fire", 10.0)
+			frames.add_frame("middle_finger_fire", load("res://strongfire.png"))
+			frames.add_frame("middle_finger_fire", load("res://strongfire2.png"))
+		
+		# Switch to idle animation
+		gun_sprite.play("middle_finger_idle")
+		print("Switched to middle finger gun visual")
+
+func switch_weapon():
+	"""Switch between finger gun and middle finger gun"""
+	if not has_middle_finger_gun:
+		return
+	
+	if current_weapon == "finger_gun":
+		current_weapon = "middle_finger_gun"
+		if gun_sprite:
+			gun_sprite.play("middle_finger_idle")
+		print("Switched to middle finger gun")
+	else:
+		current_weapon = "finger_gun"
+		if gun_sprite:
+			gun_sprite.play("default")  # Back to animated finger gun
+		print("Switched to finger gun")
+
+func handle_middle_finger_gun_charge(delta):
+	"""Handle the charging mechanism for middle finger gun"""
+	if not is_charging:
+		is_charging = true
+		charge_time = 0.0
+		charge_stage = 1  # Start charging
+		if gun_sprite:
+			gun_sprite.play("middle_finger_charge")
+		print("Middle finger gun: Started charging")
+	
+	charge_time += delta
+	
+	# Update charging visual based on time
+	if charge_time >= max_charge_time and charge_stage == 1:
+		charge_stage = 2  # Fully charged, ready to fire
+		print("Middle finger gun: Fully charged!")
+
+func fire_middle_finger_gun():
+	"""Fire the middle finger gun with animation sequence"""
+	if not is_charging:
+		return
+	
+	print("Middle finger gun: FIRING!")
+	is_charging = false
+	charge_stage = 0
+	charge_time = 0.0
+	
+	# Fire animation sequence: strongfire.png -> strongfire2.png -> back to strongidle.png
+	if gun_sprite:
+		# Start the firing sequence
+		gun_sprite.play("middle_finger_fire")
+		# Create a timer for animation sequence
+		var timer = Timer.new()
+		add_child(timer)
+		timer.wait_time = 0.1  # 100ms per frame
+		timer.timeout.connect(_on_middle_finger_fire_step.bind(timer, 1))
+		timer.start()
+	
+	# Fire the actual projectile
+	fire_charged_projectile()
+
+func _on_middle_finger_fire_step(timer: Timer, step: int):
+	"""Handle middle finger gun firing animation sequence"""
+	match step:
+		1:  # Wait for fire animation to complete
+			timer.timeout.disconnect(_on_middle_finger_fire_step)
+			timer.timeout.connect(_on_middle_finger_fire_step.bind(timer, 2))
+			timer.wait_time = 0.2  # Let animation play
+			timer.start()
+		2:  # Back to idle
+			if gun_sprite:
+				gun_sprite.play("middle_finger_idle")
+			timer.queue_free()
+			can_shoot = true
+
+func fire_charged_projectile():
+	"""Fire a charged projectile using projectile.png"""
+	if not can_shoot:
+		return
+	
+	can_shoot = false
+	print("Firing charged projectile!")
+	
+	# Create and spawn a projectile
+	var projectile_scene = preload("res://projectile.gd")
+	var projectile = RigidBody3D.new()
+	projectile.set_script(projectile_scene)
+	
+	# Calculate spawn position and direction first
+	var camera_transform = camera.global_transform
+	var spawn_position = camera_transform.origin + camera_transform.basis.z * -0.5  # Slightly in front of camera
+	var launch_direction = -camera_transform.basis.z
+	
+	# Add projectile to scene FIRST
+	get_tree().current_scene.add_child(projectile)
+	
+	# THEN set position (now that it's in the tree)
+	projectile.global_position = spawn_position
+	
+	# Launch the projectile
+	projectile.launch(launch_direction)
+	
+	print("Charged projectile spawned and launched!")
+
+# Public getters for HUD integration
+func get_health() -> int:
+	return current_health
+
+func get_sanity() -> int:
+	return current_sanity
+
+func is_alive() -> bool:
+	return current_health > 0 and not dead
+
+func is_sane() -> bool:
+	return current_sanity > 0

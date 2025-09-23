@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3 uid="uid://health_potion"]
+
+[ext_resource type="Script" path="res://health_potion.gd" id="1_health_script"]
+[ext_resource type="Texture2D" path="res://health.png" id="2_health_texture"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(0.8, 0.8, 0.8)
+
+[node name="HealthPotion" type="Area3D"]
+collision_layer = 0
+collision_mask = 2
+monitoring = true
+monitorable = false
+script = ExtResource("1_health_script")
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+billboard = 1
+texture = ExtResource("2_health_texture")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_1")

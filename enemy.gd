@@ -4,10 +4,10 @@ extends CharacterBody3D
 
 @export var move_speed = 2.0
 @export var attack_range = 2.0
-@export var attack_cooldown = 1.0
-@export var max_health = 3
+@export var attack_cooldown = 1.5  # Increased to prevent double hits
+@export var max_health = 100
 @export var headshot_damage = 999  # Instant kill
-@export var body_damage = 1
+@export var body_damage = 25  # Regular gun takes 4 shots to kill
 
 @onready var player : CharacterBody3D = get_tree().get_first_node_in_group("Player")
 var current_health : int
@@ -52,7 +52,25 @@ func attempt_to_kill_player():
 	# If no obstacle between enemy and player, attack
 	if result.is_empty() or result.collider == player:
 		last_attack_time = current_time
-		player.kill()
+		attack_player()
+
+func attack_player():
+	"""Attack the player with health and sanity damage"""
+	print("Enemy ", name, " attacking player!")
+	
+	# Check if player is already dead
+	if player.has_method("is_alive") and not player.is_alive():
+		return
+	
+	# Deal exactly 25 health damage
+	if player.has_method("take_damage"):
+		player.take_damage(25)
+		print("Enemy dealt exactly 25 health damage")
+	
+	# Deal exactly 10 sanity damage  
+	if player.has_method("lose_sanity"):
+		player.lose_sanity(10)
+		print("Enemy dealt exactly 10 sanity damage")
 
 func take_damage(damage: int, hit_type: String = "body"):
 	if dead:
@@ -85,7 +103,8 @@ func kill_enemy():
 	dead = true
 	$AudioStreamPlayer3D.play()
 	animated_sprite_3d.play("death")
-	$CollisionShape3D.disabled = true
+	# Use call_deferred to avoid physics query conflicts
+	call_deferred("disable_collision")
 	
 	# Emit signal so spawner knows this enemy died
 	enemy_died.emit()
@@ -93,6 +112,11 @@ func kill_enemy():
 	# Wait for death animation to finish, then remove the enemy
 	await animated_sprite_3d.animation_finished
 	queue_free()
+
+func disable_collision():
+	"""Safely disable collision shape when not in physics query"""
+	if $CollisionShape3D:
+		$CollisionShape3D.disabled = true
 
 # Flash effect when enemy takes damage
 func flash_hit_effect(flash_color: Color):
